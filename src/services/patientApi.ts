@@ -1,4 +1,5 @@
 import DataHC from "../data/Data_HC.json"; // ĐÚNG ĐƯỜNG DẪN CỦA BẠN
+import DataDMMM from "../data/Data_DMMM_NoiTru.json";
 //import Data_DM_PHONG from "../data/Data_DanhMucPhong.json"; 
 // export interface PatientResponseTest {
 //     Code: number;
@@ -24,6 +25,7 @@ import DataHC from "../data/Data_HC.json"; // ĐÚNG ĐƯỜNG DẪN CỦA BẠN
 // }
 
 const API_POST_DSBN_NOITRU = `${import.meta.env.VITE_BACKEND_HIS_URL}${import.meta.env.VITE_SRC_SERVICES_PATIENT_URL}`;
+const API_POST_DMMM_NOITRU = `${import.meta.env.VITE_BACKEND_HIS_URL}${import.meta.env.VITE_SRC_SERVICES_DMMM_URL}`;
 
 export interface PatientResponse {
     Code: number;
@@ -32,6 +34,7 @@ export interface PatientResponse {
     offset: number;
     limit: number;
 }
+
 export interface PatientItem {
     //MODEL DSBN NỘI TRÚ
     idline: string;
@@ -106,9 +109,9 @@ export interface PatientItem {
 }
 
 export const fetchPatientsFromApi = async (
-    medexalreceiveid?: string | number,
-    dateFrom?: string,  // YYYY/MM/DD 00:00:00
-    dateTo?: string     // YYYY/MM/DD 23:59:59
+    //medexalreceiveid?: string | number,
+    //dateFrom?: string,  // YYYY/MM/DD 00:00:00
+    //dateTo?: string     // YYYY/MM/DD 23:59:59
 ): Promise<PatientItem[]> => {
     // const body = {
     //     offset: 0,
@@ -153,7 +156,7 @@ export const fetchPatientsFromApi = async (
             {
                 fieldname: "dateFrom",
                 operation: 2,
-                value: "2025/11/21 00:00:00",
+                value: "2025/12/01 00:00:00",
                 typeofvalue: 4,
                 siterf: 1,
                 usercr: "admin",
@@ -168,7 +171,7 @@ export const fetchPatientsFromApi = async (
             {
                 fieldname: "dateTo",
                 operation: 4,
-                value: "2025/11/28 23:59:59",
+                value: "2025/12/20 23:59:59",
                 typeofvalue: 4,
                 siterf: 1,
                 usercr: "admin",
@@ -263,18 +266,18 @@ export const fetchPatientsFromApi = async (
             //"http://10.0.0.35:7770/api/EMR/v1/EmrMedicalRecord/GetListInpatientMedicalByTypeList"
             //API_POST_DSBN_NOITRU
             , {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "username": "emr",
-                "token": "hisemr",
-                "siterf": "1",
-                "Accept": "application/json, text/plain, */*",
-                //"Origin": "http://localhost:3000/",
-                // "Authorization": "Bearer ...", // nếu cần token
-            },
-            body: JSON.stringify(body),
-        });
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "username": "emr",
+                    "token": "hisemr",
+                    "siterf": "1",
+                    "Accept": "application/json, text/plain, */*",
+                    //"Origin": "http://localhost:3000/",
+                    // "Authorization": "Bearer ...", // nếu cần token
+                },
+                body: JSON.stringify(body),
+            });
 
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
@@ -373,3 +376,90 @@ export const fetchPatients = async (status?: number): Promise<PatientItem[]> => 
     console.log(`Kết quả cuối: ${result.length} bệnh nhân`);
     return result;
 };
+
+//API LẤY DANH SÁCH ĐƯỜNG MÁU MAO MẠCH BẰNG IDLINK
+export interface YLenhResponse {
+    Code: number;
+    Message: string;
+    Data: YLenhItem[];
+}
+export interface YLenhItem {
+    siterf: string;
+    idline: string;
+    idlink: string;
+    slipprintedhidline: string;
+    slipprintedhcode: string;
+    slipprintedlidline: string;
+    serviceorderidline: string;
+    servicecode: string;
+    testcode: string;
+    testname: string;
+    result: string;
+    unitname: string;
+    isabnormal: string;
+    refrange: string;
+    abindexlow: string;
+    abindexhigh: string;
+    grouporder: string;
+    testorder: string;
+    genconclusion: string;
+    ecodeinlis: string;
+    recnumber: string;
+    recdate: string;
+    dateprint: string;
+    year: string;
+    active: number;
+    usercr: string;
+    timecr: string;
+    machinecodelis: string;
+    timegetsample: string;
+    usergetsample: string;
+    timereceived: string;
+    userreceived: string;
+    doctorSignature: string;
+    nurseSignature: string
+}
+// Hàm giả lập API – sau này chỉ cần thay bằng fetch thật
+// Đang lấy trực tiếp từ data json, không dùng hàm này
+export const fetchYLenhByIdLink = async (idlink: string): Promise<YLenhItem[]> => {
+  // Giả lập delay như API thật
+  await new Promise(resolve => setTimeout(resolve, 600));
+
+  if (DataDMMM.Code !== 200 || !DataDMMM.Data) return [];
+
+  return DataDMMM.Data.filter((item: any) => item.idlink === idlink);
+};
+
+// export const fetchYLenhByIdLink = async (idlink: string): Promise<YLenhItem[]> => {
+//   if (!idlink) return [];
+
+//   try {
+//     const response = await fetch(
+//     //   `http://10.0.0.35:7770/api/EMR/v1/EmrResultLab/GetEmrResultLabByIdlink/${idlink}`,
+//       API_POST_DMMM_NOITRU + `/${idlink}`,
+//       {
+//         method: "GET",
+//         headers: {
+//           "Content-Type": "application/json",
+//           username: "emr",
+//           token: "hisemr",
+//           siterf: "1",
+//         },
+//       }
+//     );
+
+//     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+//     const result: YLenhResponse = await response.json();
+
+//     if (result.Code !== 200) {
+//       console.warn("API y lệnh trả về lỗi:", result.Message);
+//       return [];
+//     }
+
+//     return result.Data || [];
+//   } catch (err) {
+//     console.error("Lỗi gọi API y lệnh:", err);
+//     return [];
+//   }
+// };

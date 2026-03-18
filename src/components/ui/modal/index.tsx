@@ -8,6 +8,8 @@ interface ModalProps {
   showCloseButton?: boolean; // New prop to control close button visibility
   isFullscreen?: boolean; // Default to false for backwards compatibility
   closeOnOverlayClick?: boolean;   // THÊM DÒNG NÀY
+  title?: string;
+  size?: string;
 }
 
 export const Modal: React.FC<ModalProps> = ({

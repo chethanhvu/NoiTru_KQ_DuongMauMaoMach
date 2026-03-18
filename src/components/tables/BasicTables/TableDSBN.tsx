@@ -1,929 +1,880 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableRow,
 } from "../../ui/table";
-
-import Badge from "../../ui/badge/Badge";
-
-import { Modal } from "../../ui/modal/index";   // ← thêm import
-import Button from "../../ui/button/Button"
-
-//import Data from "../../../data/Data_HC.json";
-
-// interface Order {
-//   id: number;
-//   user: {
-//     image: string;
-//     name: string;
-//     role: string;
-//   };
-//   projectName: string;
-//   team: {
-//     images: string[];
-//   };
-//   status: string;
-//   budget: string;
-// }
-interface TableDSBNProps {
-  data: any[];
-}
+import { PencilIcon } from "../../../icons";
+import Button from "../../ui/button/Button";
+import Input from "../../form/input/InputField";
+import { Modal } from "../../ui/modal/index";
+import { fetchUserHisByOffsetAndLimit, UserHisItem } from "../../../services/patientApiNew"; // ← thêm import
+import { PatientItem } from "../../../services/patientApiNew"; // ← thêm import
+import { fetchYLenhByIdLink } from "../../../services/patientApiNew"; // ← thêm import
+import { saveKetQuaDuongMau } from "../../../services/patientApiNew"; // ← thêm import
+import { saveNguoiThucHien } from "../../../services/patientApiNew"; // ← thêm import
+import Alert from "../../ui/alert/Alert";
 
 interface TableDSBNProps {
-  filters?: {
-    phong: string;
-    trangthai: string;
-    ngayvaotu: string;
-    ngayvaoden: string;
-  };
+    data: PatientItem[];
 }
-interface ListPatient {
-  id: number;
-  thoigianvao: string;
-  thoigiannhap: string;
-  mabenhnhan: string;
-  tenbenhnhan: string;
-  diachi: string;
-  ngaysinh: string;
-  mayte: string;
-  phong: string;
-  giuong: string;
-  trangthai: string;
-}
-interface ListYlenh {
-  id: number;
-  ngaygiotao: string;
-  dienbienbenh: string;
-  mach: string;
-  huyetap: string;
-  nhiptho: string;
-  nhietdo: string;
-  chieucao: string;
-  cannang: string;
-  bmi: string;
-  spo2: string;
-  bacsi: string;
-  trangthai: string;
-  idbenhnhan: string;
-  chidinh?: {
-    machidinh: string;
-    tenchidinh: string;
-    bacsichidinh: string;
-    thoigianchidinh: string;
-    dieuduongthuchien: string;
-    thoigianthuchien: string;
-    ghichu: string;
-    trangthaichidinh: string
-  }[];
-}
-
-// Define the table data using the interface
-// const tableData: ListPatient[] = [
-//   {
-//     id: 1,
-//     thoigianvao: "18/11/2025 08:33",
-//     thoigiannhap: "18/11/2025 10:35",
-//     mabenhnhan: "25336029451",
-//     tenbenhnhan: "TRẦN KIM HÙNG",
-//     diachi: "460/4 Nơ Trang Long, Phường Bình Lợi Trung, Thành phố Hồ Chí Minh",
-//     ngaysinh: "02/09/1950",
-//     mayte: "07976825006288",
-//     phong: "P401",
-//     giuong: "Giường kế hoạch khoa nội - nhi H006",
-//     trangthai: "Active",
-//   },
-//   {
-//     id: 2,
-//     thoigianvao: "18/11/2025 09:36",
-//     thoigiannhap: "18/11/2025 11:10",
-//     mabenhnhan: "25336029536",
-//     tenbenhnhan: "HUỲNH HỮU ÍCH",
-//     diachi: "Số 49/19, Đường Lê Văn Duyệt, Phường Gia Định, Thành phố Hồ Chí Minh",
-//     ngaysinh: "08/04/1941",
-//     mayte: "07976825006291",
-//     phong: "P405",
-//     giuong: "Giường kế hoạch khoa nội - nhi H008",
-//     trangthai: "Active",
-//   },
-//   {
-//     id: 3,
-//     thoigianvao: "19/11/2025 01:22",
-//     thoigiannhap: "19/11/2025 02:50",
-//     mabenhnhan: "23336005626",
-//     tenbenhnhan: "NGUYỄN THÀNH NAM",
-//     diachi: "127/7C Xô Viết Nghệ Tĩnh, Phường Thạnh Mỹ Tây, Thành phố Hồ Chí Minh",
-//     ngaysinh: "07/06/1952",
-//     mayte: "07976825006304",
-//     phong: "P403",
-//     giuong: "Giường kế hoạch khoa nội - nhi H009",
-//     trangthai: "Active",
-//   },
-//   {
-//     id: 4,
-//     thoigianvao: "19/11/2025 09:58",
-//     thoigiannhap: "19/11/2025 10:35",
-//     mabenhnhan: "24336011716",
-//     tenbenhnhan: "HỒ THỊ HƯỜNG",
-//     diachi: "245/22 Bình Lợi, Phường Bình Lợi Trung, Thành phố Hồ Chí Minh",
-//     ngaysinh: "01/01/1950",
-//     mayte: "07976825006310",
-//     phong: "P402",
-//     giuong: " Giường kê thêm khoa nội - nhi T004",
-//     trangthai: "Active",
-//   },
-
-// ];
-
-// Define the table data using the interface
-const tableYlenh: ListYlenh[] = [
-  {
-    id: 1,
-    ngaygiotao: "20/11/2025 07:00",
-    dienbienbenh: "Nhận bệnh",
-    mach: "100",
-    huyetap: "160/90",
-    nhiptho: "30",
-    nhietdo: "37",
-    chieucao: "0,0",
-    cannang: "0,0",
-    bmi: "",
-    spo2: "100,0",
-    bacsi: "BS. Phạm Nguyễn Mai Vy",
-    trangthai: "Active",
-    idbenhnhan: "1",
-    chidinh: [
-      {
-        machidinh: "XN.SH.0146",
-        tenchidinh: "Xét nghiệm đường máu mao mạch tại giường (một lần) [D]",
-        bacsichidinh: "BS. Nguyễn Trọng Nhân",
-        thoigianchidinh: "08:00 19/11/2025 ",
-        dieuduongthuchien: "Chế Thanh Vũ",
-        thoigianthuchien: "05:55 20/11/2025",
-        ghichu: "lúc 6h ngày 20/11/2025",
-        trangthaichidinh: "Active"
-      },
-      {
-        machidinh: "XN.HH.0033",
-        tenchidinh: "Tổng phân thích tế bào ngoại vi (bằng máy đếm laser) [Máu] [C]",
-        bacsichidinh: "BS. Nguyễn Trọng Nhân",
-        thoigianchidinh: "08:00 19/11/2025 ",
-        dieuduongthuchien: "",
-        thoigianthuchien: "",
-        ghichu: "lúc 6h ngày 20/11/2025",
-        trangthaichidinh: "Active"
-      },
-    ]
-  },
-  {
-    id: 2,
-    ngaygiotao: "18/11/2025 07:33",
-    dienbienbenh: "Y lệnh",
-    mach: "",
-    huyetap: "",
-    nhiptho: "",
-    nhietdo: "",
-    chieucao: "",
-    cannang: "",
-    bmi: "",
-    spo2: "",
-    bacsi: "BS. Phạm Nguyễn Mai Vy",
-    trangthai: "Active",
-    idbenhnhan: "2",
-    chidinh: []
-  },
-  {
-    id: 3,
-    ngaygiotao: "18/11/2025 09:09",
-    dienbienbenh: "Thuốc 20/11/2025",
-    mach: "",
-    huyetap: "",
-    nhiptho: "",
-    nhietdo: "",
-    chieucao: "",
-    cannang: "",
-    bmi: "",
-    spo2: "",
-    bacsi: "BS. Phạm Nguyễn Mai Vy",
-    trangthai: "Active",
-    idbenhnhan: "3",
-    chidinh: []
-  },
-  {
-    id: 4,
-    ngaygiotao: "18/11/2025 15:09",
-    dienbienbenh: "Thuốc 21/11/2025",
-    mach: "",
-    huyetap: "",
-    nhiptho: "",
-    nhietdo: "",
-    chieucao: "",
-    cannang: "",
-    bmi: "",
-    spo2: "",
-    bacsi: "BS. Phạm Nguyễn Mai Vy",
-    trangthai: "Active",
-    idbenhnhan: "1",
-    chidinh: [
-      {
-        machidinh: "XN.SH.0146",
-        tenchidinh: "Xét nghiệm đường máu mao mạch tại giường (một lần) [D]",
-        bacsichidinh: "BS. Nguyễn Trọng Nhân",
-        thoigianchidinh: "08:00 19/11/2025 ",
-        dieuduongthuchien: "",
-        thoigianthuchien: "",
-        ghichu: "lúc 6h ngày 20/11/2025",
-        trangthaichidinh: "Active"
-      },
-      {
-        machidinh: "XN.HH.0033",
-        tenchidinh: "Tổng phân thích tế bào ngoại vi (bằng máy đếm laser) [Máu] [C]",
-        bacsichidinh: "BS. Nguyễn Trọng Nhân",
-        thoigianchidinh: "08:00 19/11/2025 ",
-        dieuduongthuchien: "",
-        thoigianthuchien: "",
-        ghichu: "lúc 6h ngày 20/11/2025",
-        trangthaichidinh: "Active"
-      },
-    ]
-  },
-  {
-    id: 5,
-    ngaygiotao: "18/11/2025 17:09",
-    dienbienbenh: "Thuốc 21/11/2025",
-    mach: "",
-    huyetap: "",
-    nhiptho: "",
-    nhietdo: "",
-    chieucao: "",
-    cannang: "",
-    bmi: "",
-    spo2: "",
-    bacsi: "BS. Phạm Nguyễn Mai Vy",
-    trangthai: "Active",
-    idbenhnhan: "1",
-    chidinh: [
-      {
-        machidinh: "XN.SH.0146",
-        tenchidinh: "Xét nghiệm đường máu mao mạch tại giường (một lần) [D]",
-        bacsichidinh: "BS. Nguyễn Trọng Nhân",
-        thoigianchidinh: "08:00 19/11/2025 ",
-        dieuduongthuchien: "",
-        thoigianthuchien: "",
-        ghichu: "lúc 6h ngày 20/11/2025",
-        trangthaichidinh: "Active"
-      },
-      {
-        machidinh: "XN.HH.0033",
-        tenchidinh: "Tổng phân thích tế bào ngoại vi (bằng máy đếm laser) [Máu] [C]",
-        bacsichidinh: "BS. Nguyễn Trọng Nhân",
-        thoigianchidinh: "08:00 19/11/2025 ",
-        dieuduongthuchien: "",
-        thoigianthuchien: "",
-        ghichu: "lúc 6h ngày 20/11/2025",
-        trangthaichidinh: "Active"
-      },
-    ]
-  },
-];
-
 export default function TableDSBN({ data }: TableDSBNProps) {
-  if (data.length === 0) {
-    return <div className="text-center py-10 text-gray-500">Không có dữ liệu</div>;
-  }
+    const [toast, setToast] = useState<{
+        show: boolean;
+        variant: "success" | "error" | "warning" | "info";
+        title: string;
+        message: string;
+    } | null>(null);
+    // Hàm show toast (dễ gọi từ bất kỳ đâu)
+    const showToast = (
+        variant: "success" | "error" | "warning" | "info",
+        title: string,
+        message: string,
+        autoHide = true,
+        duration = 10000 // 5 giây
+    ) => {
+        setToast({ show: true, variant, title, message });
 
-  // State để lưu bệnh nhân đang được chọn xem chi tiết
-  const [selectedPatient, setSelectedPatient] = useState<ListPatient | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+        if (autoHide) {
+            setTimeout(() => {
+                setToast(null);
+            }, duration);
+        }
+    };
+    // Hàm đóng thủ công (nếu cần nút ×)
+    const closeToast = () => setToast(null);
 
-  const [isYLenhModalOpen, setYLenhIsModalOpen] = useState(false);
+    const [currentUser, setCurrentUser] = useState<UserHisItem | null>(null);
+    useEffect(() => {
+        var userItem = sessionStorage.getItem('currentUser');
+        //console.log("userItem", userItem);
+        if (userItem) {
+            setCurrentUser(JSON.parse(userItem) as UserHisItem);
+        }
+    }, []);
 
-  const [isNhapKetQuaOpen, setIsNhapKetQuaOpen] = useState(false);
-  const [ketQuaDuongHuyet, setKetQuaDuongHuyet] = useState("");
-  const [currentChiDinh, setCurrentChiDinh] = useState<ChiDinh | null>(null); // lưu chỉ định đang nhập
+    if (data.length === 0) {
+        return <div className="text-center py-10 text-gray-500">Không có dữ liệu</div>;
+    }
 
-  const openModal = (patient: ListPatient) => {
-    setSelectedPatient(patient);
-    setIsModalOpen(true);
-  };
-  // Lưu bệnh nhân được chọn để lấy id
-  const openModalYlenh = (data: ListPatient) => {
-    setSelectedPatient(data);
-    setYLenhIsModalOpen(true);
-  };
+    // State để lưu danh sách user từ HIS (nếu cần dùng sau này)
+    const [usersHis, setUsersHis] = useState<any[]>([]);
+    // Gọi API lấy danh sách user HIS ngay khi component mount
+    useEffect(() => {
+        const loadUsersFromHis = async () => {
+            try {
+                // Gọi với offset=1, limit=1000 (hoặc giá trị bạn muốn)
+                const data = await fetchUserHisByOffsetAndLimit();
+                setUsersHis(data);
+                //console.log("Danh sách user HIS đã load:", data.length, "records");
+            } catch (err) {
+                console.error("Lỗi preload user HIS:", err);
+                // Không setError để tránh ảnh hưởng UI đăng nhập
+            }
+        };
 
-  const openNhapKetQua = (cd: ChiDinh) => {
-    setCurrentChiDinh(cd);
-    setKetQuaDuongHuyet("");
-    setIsNhapKetQuaOpen(true);
-  };
+        loadUsersFromHis();
+    }, []); // [] → chỉ chạy 1 lần khi mount
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setYLenhIsModalOpen(false);
-    setSelectedPatient(null);
-  };
+    // FORMAT THỜI GIAN
+    const formatTime = (iso?: string) => {
+        if (!iso) return "--:--";
+        return new Date(iso).toLocaleTimeString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    };
+    const formatDateVN = (iso?: string): string => {
+        if (!iso) return "--/--/----";
 
-  const handleLuuKetQua = () => {
-    if (!ketQuaDuongHuyet) return alert("Vui lòng nhập kết quả!");
-    //alert(`Đã lưu kết quả: ${ketQuaDuongHuyet} mmol/L`);
+        const date = new Date(iso);
 
-    // Trong handleLuuKetQua
-    alert(`Đã lưu thành công!\nKết quả: ${ketQuaDuongHuyet} mmol/L\nThời gian thực hiện: ${new Date().toLocaleString('vi-VN')}\nNgười thực hiện: Chế Thanh Vũ`);
-    setIsNhapKetQuaOpen(false);
-  };
+        // Kiểm tra nếu ngày không hợp lệ
+        if (isNaN(date.getTime())) return "--/--/----";
 
-  const handleInKetQua = () => {
-    window.print(); // hoặc gọi API in
-  };
+        const day = date.getDate().toString().padStart(2, "0");
+        const month = (date.getMonth() + 1).toString().padStart(2, "0"); // tháng bắt đầu từ 0
+        const year = date.getFullYear();
 
-  // Lọc y lệnh theo id bệnh nhân
-  const yLenhCuaBenhNhan = selectedPatient
-    ? tableYlenh.filter(y => y.idbenhnhan === String(selectedPatient.id))
-    : [];
+        return `${day}/${month}/${year}`;
+    }
 
-  return (
-    <>
-      {/* <div className="rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03] overflow-hidden">
-        <div className="max-h-96 overflow-y-auto">
-          <Table className="min-w-[600px]">
-            <TableHeader className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-white/[0.1]">
-              <TableRow>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                  Mã bệnh nhân
-                </TableCell>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                  Tên bệnh nhân
-                </TableCell>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                  Ngày sinh
-                </TableCell>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                  Mã y tế
-                </TableCell>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                  Phòng
-                </TableCell>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                  Giường
-                </TableCell>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                  Khoa
-                </TableCell>
-                <TableCell isHeader className="px-6 py-4 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap text-center">
-                  Hành động
-                </TableCell>
-              </TableRow>
-            </TableHeader>
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [modalTitle, setModalTitle] = useState("");
+    const [modalContent, setModalContent] = useState<any[]>([]);
+    const [selectedPatient, setSelectedPatient] = useState<any>({
+        fullname: "",
+        hospcode: "",
+        currentRoadMauItem: null // Bản ghi đường máu đang nhập KQ
+    });
+    const handleViewOrder = async (patient: PatientItem) => {
+        if (!patient.idlink) {
+            //alert("Không tìm thấy idlink của bệnh nhân này");
+            showToast("warning", "Thông báo", "Không tìm thấy idlink của bệnh nhân này !");
+            return;
+        }
 
-            <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-              {data.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12 text-gray-500">
-                    Không có bệnh nhân nào
-                  </TableCell>
-                </TableRow>
-              ) : (
-                data.map((p) => (
-                  <TableRow
-                    key={p.patient_id}
-                    className="hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors"
-                  >
-                    <TableCell className="px-6 py-4 font-medium text-gray-900 dark:text-white whitespace-nowrap">
-                      {p.patient_id}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-gray-700 dark:text-gray-300">
-                      {p.HC_NGUOI_BENH_DG_HO_TEN}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                      {p.HC_NGUOI_BENH_DG_NGAY_SINH}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 font-mono text-sm text-gray-600 dark:text-gray-400">
-                      {p.reception_queue_id}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
-                      {p.in_patient_room_name || "-"}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 font-medium text-brand-600 dark:text-brand-400">
-                      {p.in_patient_bed_name || "Chưa có giường"}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-gray-600 dark:text-gray-400">
-                      {p.KHOA_DIEU_TRI?.MO_TA || "Chưa xác định"}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-center">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openModalYlenh(data)} // Truyền đúng bệnh nhân
-                        className="min-w-20"
-                      >
-                        Y lệnh
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        {data.length > 0 && (
-          <div className="px-6 py-3 text-sm text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-white/[0.1]">
-            Đang hiển thị <strong>{data.length}</strong> bệnh nhân
-          </div>
-        )}
-      </div> */}
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
-        <div className="max-h-96 overflow-y-auto">
-          <Table>
-            <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
-              <TableRow>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
+        //console.log("Đang lấy y lệnh cho bệnh nhân:", patient.fullname, patient.hospcode, "idlink:", patient.idlink);
+
+        const results = await fetchYLenhByIdLink(patient.idlink);
+
+        if (results.length > 0) {
+            // console.log("=== DỮ LIỆU THÔ TỪ API Y LỆNH ===");
+            // console.table(results);  // ← cách tốt nhất để xem cấu trúc
+            // // CONSOLE.LOG RA BẢNG
+            // results.forEach((item, index) => {
+            //     console.log(`Item ${index + 1}:`);
+            //     console.log("  userreceived     →", item.userreceived);
+            //     console.log("  ecodeinlis       →", item.ecodeinlis);
+            //     console.log("  -------------------");
+            // });
+
+            // === SẮP XẾP THEO THỜI GIAN TỪ CŨ ĐẾN MỚI ===
+            const sortedResults = [...results].sort((a: any, b: any) => {
+                const timeA = new Date(a.recdate || "1970-01-01").getTime();
+                const timeB = new Date(b.recdate || "1970-01-01").getTime();
+                return timeA - timeB; // cũ → mới
+            });
+
+            // === MAP FULLNAME TỪ DataUser ===
+            const mappedResults = sortedResults.map((item: any) => {
+                const userChiDinh = item.userreceived?.trim();// Loại bỏ khoảng trắng thừa
+                const userThucHien = item.ecodeinlis?.trim();
+                const ketQua = item.result?.trim();
+
+                //console.log("userChiDinh", userChiDinh);
+                //console.log("userThucHien", userThucHien);
+                //console.log("ketQua", ketQua);
+
+                // TRƯỜNG HỢP ĐẶC BIỆT: userreceived rỗng hoặc null/undefined
+                if (!userChiDinh || userChiDinh === "") {
+                    return { ...item, displayNurseNameChiDinh: "" };
+                }
+                if (!userThucHien || userThucHien === "") {
+                    return { ...item, displayNurseNameThucHien: "" };
+                }
+
+
+
+                const userMatchChiDinh = usersHis?.find((u: any) =>
+                    u.username === userChiDinh || u.code === userChiDinh
+                );
+                const userMatchThucHien = usersHis?.find((u: any) =>
+                    u.username === userThucHien || u.code === userThucHien
+                );
+
+                const displayNameChiDinh = userMatchChiDinh?.fullname || userChiDinh;
+                const displayNameThucHien = userMatchThucHien?.fullname || userThucHien;
+                const displayDatePrint = ketQua ? formatTime(item.dateprint) : "";
+
+                return {
+                    ...item,
+                    displayNurseNameChiDinh: displayNameChiDinh,
+                    displayNurseNameThucHien: displayNameThucHien,
+                    displayDateTimeThucHien: displayDatePrint,
+                };
+            });
+
+            // Mở modal hiển thị
+            setModalTitle(`Y LỆNH - ĐƯỜNG MÁU: ${patient.fullname} (${patient.hospcode})`);
+            setSelectedPatient(patient);
+            setModalContent(mappedResults);
+            setIsModalOpen(true);
+        } else {
+            //alert("Không có kết quả xét nghiệm nào");
+            showToast("warning", "Thông báo", "Không có kết quả xét nghiệm nào");
+        }
+    };
+
+    // Hàm helper tính class màu chữ dựa trên giá trị
+    const getResultColorClass = (value: string): string => {
+        if (!value) return "text-gray-900 dark:text-white";
+
+        // Chuyển dấu phẩy thành chấm để parse thành số
+        const numStr = value.replace(",", ".");
+        const num = parseFloat(numStr);
+
+        if (isNaN(num)) return "text-gray-900 dark:text-white";
+
+        if (num < 3.89) {
+            return "text-indigo-600 dark:text-indigo-400";
+        }
+        if (num > 5.5) {
+            return "text-red-600 dark:text-red-400";
+        }
+
+        // Trong khoảng bình thường
+        return "text-gray-900 dark:text-white";
+    };
+
+    const [resultError, setResultError] = useState(false);
+    const [isModalOpenRes, setIsModalOpenRes] = useState(false);
+    const handleCloseRes = () => { setIsModalOpenRes(false); setIsModalOpen(true); setCurrentAddItem; };
+    const handleShowRes = () => { setIsModalOpenRes(true); }
+    const handleViewRes = (item: any) => {
+        if (!item) {
+            //alert("Không tìm thấy thông tin chỉ định");
+            showToast("warning", "Thông báo", "Không tìm thấy thông tin chỉ định");
+            return;
+        }
+
+        // Lưu toàn bộ item (bản ghi đường máu) vào state
+        setSelectedPatient((prev: any) => ({
+            ...prev,
+            currentRoadMauItem: item
+        }));
+
+        // Gán toàn bộ item (copy để tránh mutate gốc modalContent)
+        setCurrentAddItem({ ...item });
+
+        //console.log("Bản ghi đang nhập KQ:", item);
+        //console.log("Result hiện tại:", item.result);
+        //console.log("ServiceOrderIdLine:", item.serviceorderidline);
+        handleShowRes();
+        // Reset loading
+        //setTimeout(() => setLoadingIdLink(null), 300);
+    };
+
+    const calculateIsAbnormal = (result: string | number | null | undefined): number => {
+        if (!result) return 0; // chưa có kết quả → coi như bình thường
+
+        // Chuyển đổi về số (hỗ trợ cả dấu phẩy và chấm)
+        const cleaned = String(result).trim().replace(",", ".");
+        const num = parseFloat(cleaned);
+
+        if (isNaN(num)) return 0; // không phải số → coi như bình thường
+
+        // Điều kiện chính
+        if (num >= 3.89 && num <= 5.5) {
+            return 0; // bình thường
+        }
+
+        return 1; // bất thường
+    };
+
+    const [currentAddItem, setCurrentAddItem] = useState<any>(null);
+    const handleLuuKetQua = async () => {
+        if (!currentAddItem) return;
+
+        const newResult = currentAddItem.result?.trim();
+        if (!newResult.trim()) {
+            alert("Vui lòng nhập kết quả đường huyết!");
+            return;
+        }
+
+        const num = parseFloat(newResult);
+        if (isNaN(num) || num < 0.1 || num > 30) {
+            alert("Kết quả phải là số từ 0.1 đến 30.0 mmol/L");
+            return;
+        }
+
+        // Tính lại isabnormal một cách chắc chắn
+        const isAbnormal = calculateIsAbnormal(newResult);
+        //const isAbnormal = (num < 3.89 || num > 5.5) ? 1 : 0;
+        //console.log("isAbnormal", isAbnormal);
+
+        const userCr = currentAddItem.usercr?.trim();// Loại bỏ khoảng trắng thừa
+        const userMatchCr = usersHis?.find((u: any) =>
+            u.username === currentAddItem.usercr
+        );
+        const displayNameCr = userMatchCr?.code || userCr;
+
+        //Format DatePrint
+        // const formatDateShort = (dateStr: string): string => {
+        //     return dateStr.split('.')[0]; // cắt bỏ .123Z
+        // };
+        const formatDateShort = (date: Date): string => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, "0");
+            const day = String(date.getDate()).padStart(2, "0");
+            const hours = String(date.getHours()).padStart(2, "0");
+            const minutes = String(date.getMinutes()).padStart(2, "0");
+            const seconds = String(date.getSeconds()).padStart(2, "0");
+            return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+        };
+        // Format Year
+        const getYearNumber = (dateStr: string): number => {
+            if (!dateStr) return new Date().getFullYear();
+            return parseInt(dateStr.split("-")[0], 10);
+        };
+        // Format máy tính, iPad, iphone, android
+        const getComputerName = (): string => {
+            const userAgent = navigator.userAgent.toLowerCase();
+
+            if (/iphone|ipad|iPod/.test(userAgent)) {
+                return "iPhone/iPad";
+            } else if (/android/.test(userAgent)) {
+                return "Android Device";
+            } else if (/windows/.test(userAgent)) {
+                return "Windows PC";
+            } else if (/mac/.test(userAgent)) {
+                return "Mac Computer";
+            } else {
+                return "Mobile Device"; // fallback
+            }
+        };
+
+        // === PHÂN BIỆT INSERT VS UPDATE BẰNG IDLINE ===
+        const isInsert = currentAddItem.idline !== "00000000-0000-0000-0000-000000000000" || !currentAddItem.idline;
+        let body;
+        if (isInsert) {
+            // === BODY UPDATE - tận dụng tối đa dữ liệu cũ (như model sửa của fen) ===
+            body = {
+                idline: currentAddItem.idline,
+                slipprintedhidline: currentAddItem.slipprintedhidline,
+                slipprintedhcode: "DUONGMAU",
+                slipprintedlidline: currentAddItem.slipprintedlidline,
+                serviceorderidline: currentAddItem.serviceorderidline, // KEY CHÍNH
+                servicecode: "XN.SH.0146",
+                testcode: "SH_Glumm",
+                testname: "Xét nghiệm đường máu mao mạch tại giường (một lần) [D]",
+                result: newResult,
+                isabnormal: isAbnormal, // nếu trong ngưỡng thì bằng 0 / ngoài ngưỡng thì bằng 1
+                refrange: "3.89 - 5.50",
+                abindexlow: 3.89,
+                abindexhigh: 5.5,
+                grouporder: 1,
+                testorder: 1,
+                genconclusion: currentAddItem.genconclusion || "",
+                ecodeinlis: currentUser?.code, // Lấy codeuser từ user đăng nhập hiện tại
+                recnumber: currentAddItem.recnumber || "",
+                recdate: currentAddItem.recdate,
+                dateprint: formatDateShort(new Date()),
+                year: getYearNumber(new Date().toISOString()),
+                unitname: "mmol/L",
+                idlink: currentAddItem.idlink,
+                patid: "00000000-0000-0000-0000-000000000000",
+                servicename: null,
+                serviceGroupName: null,
+                serviceGroupCode: null,
+                ResultHtmt: null,
+                DateResultString: formatDateVN(new Date().toISOString()),
+                boorang: null,
+                rang: null,
+                timegetsample: formatDateShort(new Date()),
+                usergetsample: currentUser?.code, // người nhận mẫu, lấy codeuser từ user đăng nhập hiện tại #
+                timereceived: formatDateShort(new Date()),
+                userreceived: displayNameCr, // người chỉ định, giá trị là codeuser #
+                IsBelowLowIndex: false,
+                IsAboveHighIndex: true,
+                doctorSignature: currentAddItem.doctorSignature || null,
+                nurseSignature: currentAddItem.doctorSignature || null,
+                siterf: 1,
+                usercr: currentAddItem.usercr,
+                userup: currentUser?.username,
+                computer: getComputerName(),
+                timeup: formatDateShort(new Date()),
+                timecr: currentAddItem.timecr,
+                attributes: null,
+                ismodify: 1,
+                active: currentAddItem.active
+            };
+        } else {
+            // Body đúng chuẩn yêu cầu: mảng 1 object
+            body =
+            {
+                siterf: 1,
+                idline: currentAddItem.idline, // backend dựa vào đây để phân biệt insert/update
+                idlink: currentAddItem.idlink,
+                slipprintedhidline: currentAddItem.slipprintedhidline,
+                slipprintedhcode: currentAddItem.slipprintedhcode || "", //Lưu
+                slipprintedlidline: currentAddItem.slipprintedlidline,
+                serviceorderidline: currentAddItem.serviceorderidline, // KEY CHÍNH
+                servicecode: "XN.SH.0146",
+                testcode: "SH_Glumm", //lưu
+                testname: "Xét nghiệm đường máu mao mạch tại giường (một lần) [D]", //lưu
+                result: newResult, // Giá trị mới người dùng nhập
+                unitname: "mmol/L", //#
+                isabnormal: isAbnormal, // nếu trong ngưỡng thì bằng 0 / ngoài ngưỡng thì bằng 1 #
+                refrange: "3.89 - 5.50", //#
+                abindexlow: 3.89, //#
+                abindexhigh: 5.5, //#
+                grouporder: 1, //lưu
+                testorder: 1, //lưu
+                genconclusion: currentAddItem.genconclusion || "",
+                ecodeinlis: currentUser?.code, // Lấy codeuser từ user đăng nhập hiện tại #
+                recnumber: currentAddItem.recnumber || "",
+                recdate: currentAddItem.recdate,
+                dateprint: formatDateShort(new Date()), // Thời gian in/lưu #
+                year: getYearNumber(new Date().toISOString()), //lưu
+                active: currentAddItem.active,
+                usercr: currentAddItem.usercr, // đăng nhập user nào lấy user đó #
+                timecr: currentAddItem.timecr,
+                machinecodelis: currentAddItem.machinecodelis || "",
+                timegetsample: formatDateShort(new Date()),
+                usergetsample: currentUser?.code, // người nhận mẫu, lấy codeuser từ user đăng nhập hiện tại #
+                timereceived: formatDateShort(new Date()),
+                userreceived: displayNameCr, // người chỉ định, giá trị là codeuser #
+                doctorSignature: currentAddItem.doctorSignature || null,
+                nurseSignature: currentAddItem.nurseSignature || null,
+            };
+        }
+        try {
+            const apiResult = await saveKetQuaDuongMau(body);
+            //console.log("TableDSBNTest - apiResult", apiResult);
+
+            const idline_log = body.idline;
+            //console.log("idline_log", idline_log);
+            const idlink_log = body.idlink;
+            //console.log("idlink_log", idlink_log);
+            const serviceorderidline_log = body.serviceorderidline;
+            //console.log("serviceorderidline_log", serviceorderidline_log);
+            const result_log = body.result;
+            //console.log("result_log", result_log);
+            const usergetsample_log = body.usergetsample;
+            //console.log("usergetsample_log", usergetsample_log);
+            const timegetsample_log = body.timegetsample;
+            //console.log("timegetsample_log", timegetsample_log);
+
+            const body_log = {
+                id: 0,
+                username: String(currentUser?.username),
+                code: String(currentUser?.code),
+                idline: idline_log,
+                idlink: idlink_log,
+                serviceorderidline: serviceorderidline_log,
+                result: result_log,
+                usergetsample: String(usergetsample_log),
+                timegetsample: timegetsample_log,
+                active: 1,
+            };
+
+            saveNguoiThucHien(body_log)
+                .catch((err) => {
+                    console.error("Lưu log thất bại: ", err);
+                })
+
+            if (apiResult.Code === 200) {
+                alert("Lưu kết quả thành công!");
+
+                const freshResults = await fetchYLenhByIdLink(selectedPatient.idlink);
+                //console.log("TableDSBNTest - freshResults", freshResults);
+
+                // Cập nhật lại modalContent (tùy chọn: reload hoặc update local) => Dữ liệu hiển thị không phải là dữ liệu mới nhất từ server 
+                // const updatedContent = modalContent.map((contentItem: any) =>
+                //     contentItem.serviceorderidline === currentAddItem.serviceorderidline
+                //         ? { ...contentItem, result: newResult, isabnormal: isAbnormal }
+                //         : contentItem
+                // );
+
+                if (freshResults?.length > 0) {
+                    // === SẮP XẾP THEO THỜI GIAN TỪ CŨ ĐẾN MỚI ===
+                    const sortedResults = [...freshResults].sort((a: any, b: any) => {
+                        const timeA = new Date(a.recdate || "1970-01-01").getTime();
+                        const timeB = new Date(b.recdate || "1970-01-01").getTime();
+                        return timeA - timeB; // cũ → mới
+                    });
+
+                    // === MAP FULLNAME TỪ DataUser ===
+                    const mappedResults = sortedResults.map((item: any) => {
+                        const userChiDinh = item.userreceived?.trim();// Loại bỏ khoảng trắng thừa
+                        const userThucHien = item.ecodeinlis?.trim();
+                        const ketQua = item.result?.trim();
+                        //console.log("userChiDinh", userChiDinh);
+                        //console.log("userThucHien", userThucHien);
+                        //console.log("ketQua", ketQua);
+
+                        // TRƯỜNG HỢP ĐẶC BIỆT: userreceived rỗng hoặc null/undefined
+                        if (!userChiDinh || userChiDinh === "") {
+                            return { ...item, displayNurseNameChiDinh: "" };
+                        }
+                        if (!userThucHien || userThucHien === "") {
+                            return { ...item, displayNurseNameThucHien: "" };
+                        }
+
+                        const userMatchChiDinh = usersHis?.find((u: any) =>
+                            u.username === userChiDinh || u.code === userChiDinh
+                        );
+                        const userMatchThucHien = usersHis?.find((u: any) =>
+                            u.username === userThucHien || u.code === userThucHien
+                        );
+
+                        const displayNameChiDinh = userMatchChiDinh?.fullname || userChiDinh;
+                        const displayNameThucHien = userMatchThucHien?.fullname || userThucHien;
+                        const displayDatePrint = ketQua ? formatTime(item.dateprint) : "";
+
+                        return {
+                            ...item,
+                            displayNurseNameChiDinh: displayNameChiDinh,
+                            displayNurseNameThucHien: displayNameThucHien,
+                            displayDateTimeThucHien: displayDatePrint,
+                        };
+                    });
+
+                    //console.log("mappedResults", mappedResults);
+                    // Cập nhật state bằng dữ liệu mới nhất từ server
+                    setModalContent(mappedResults);
+                } else {
+                    setModalContent([]); // trường hợp không có dữ liệu
+                }
+
+                handleCloseRes(); // Đóng form nhập
+            } else {
+                alert("Lưu thất bại: " + apiResult.Message);
+            }
+        } catch (err) {
+            console.error("Lỗi lưu kết quả:", err);
+            alert("Lỗi kết nối server!");
+        }
+    }
+
+    return (
+        <>
+            {/* TOAST NOTIFICATION - nổi trên cùng */}
+            {toast?.show && (
+                <div
+                    className="
+                        fixed bottom-4 right-4 z-[9999] w-[90%] max-w-xs sm:max-w-md 
+                        animate-fade-in-up
+                    "
                 >
-                  Mã bệnh nhân
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-                >
-                  Tên bệnh nhân
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-                >
-                  Ngày sinh
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-                >
-                  Mã y tế
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-                >
-                  Phòng
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400"
-                >
-                  Giường
-                </TableCell>
-              </TableRow>
-            </TableHeader>
+                    <div className="relative shadow-xl rounded-xl overflow-hidden bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                        {/* Nút đóng */}
+                        <button
+                            onClick={closeToast}
+                            className="absolute top-2 right-2 z-10 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-xl font-bold leading-none"
+                        >
+                            ×
+                        </button>
 
-            <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-              {data.map((p) => (
-                <TableRow key={p.patient_id}>
-                  <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.hospcode}</TableCell>
-                  <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.fullname}</TableCell>
-                  <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.daybr}/{p.monthbr}/{p.yearbr}</TableCell>
-                  <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.recordcode}</TableCell>
-                  <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.roomname}</TableCell>
-                  <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.bebname}</TableCell>
-                  {/* <TableCell className="px-1 py-3">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => openModal(listpatient)}
-                    >
-                      Xem
-                    </Button>
-                  </TableCell> */}
-                  <TableCell className="px-1 py-3">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openModalYlenh(data)}
-                    >
-                      Y lệnh
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
-      {/* Modal hiện thông tin chi tiết */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        className="max-w-4xl max-h-[90vh] overflow-y-auto p-8"
-        closeOnOverlayClick={false} // QUAN TRỌNG: false = không tắt khi click ngoài
-      >
-        {selectedPatient && (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-              Thông tin y lệnh:
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Mã bệnh nhân:</span>
-                <p className="mt-1 text-gray-900 dark:text-white">{selectedPatient.mabenhnhan}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Họ tên:</span>
-                <p className="mt-1 text-gray-900 dark:text-white font-semibold">{selectedPatient.tenbenhnhan}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Ngày sinh:</span>
-                <p className="mt-1">{selectedPatient.ngaysinh}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Mã y tế:</span>
-                <p className="mt-1">{selectedPatient.mayte}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Địa chỉ:</span>
-                <p className="mt-1">{selectedPatient.diachi}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Phòng:</span>
-                <p className="mt-1 font-medium text-brand-600">{selectedPatient.phong}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Giường:</span>
-                <p className="mt-1">{selectedPatient.giuong}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Thời gian vào viện:</span>
-                <p className="mt-1">{selectedPatient.thoigianvao}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Thời gian nhập viện:</span>
-                <p className="mt-1">{selectedPatient.thoigiannhap}</p>
-              </div>
-              <div>
-                <span className="font-medium text-gray-600 dark:text-gray-400">Trạng thái:</span>
-                <Badge className="mt-1" size="sm" color="success">
-                  {selectedPatient.trangthai}
-                </Badge>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-gray-200 dark:border-white/[0.1] flex justify-end">
-              <Button variant="outline" onClick={closeModal}>
-                Đóng
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal Y LỆNH */}
-      {/* <Modal
-        isOpen={isModalOpenYlenh}
-        onClose={closeModal}
-        className="max-w-7xl max-h-[95vh] p-6"
-        closeOnOverlayClick={false} // QUAN TRỌNG: false = không tắt khi click ngoài
-      >
-        <div className="flex flex-col h-full">
-          <div className="flex items-center justify-between mb-6 pb-4 border-b">
-            <div>
-              {selectedPatient && (
-                <p className="text-gray-600 mt-1">
-                  <span className="font-medium">{selectedPatient.tenbenhnhan}</span> -
-                  Mã BN: <span className="font-semibold">{selectedPatient.mabenhnhan}</span>
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex-1 overflow-auto">
-            {yLenhCuaBenhNhan.length === 0 ? (
-              <div className="text-center py-12 text-gray-500">
-                Chưa có y lệnh nào cho bệnh nhân này
-              </div>
-            ) : (
-              <div className="space-y-8">
-                {yLenhCuaBenhNhan.map((yl) => (
-                  <div key={yl.id} className="bg-gray-50 dark:bg-white/[0.03] rounded-xl p-6 border">
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <p className="font-semibold text-lg">Ngày giờ tạo</p>
-                        <p className="text-sm text-gray-600">{yl.ngaygiotao}</p>
-                        <p className="text-sm text-gray-600">Mạch: {yl.mach} - Huyết áp: {yl.huyetap} -
-                          Nhịp thở: {yl.nhiptho} - Nhiệt độ: {yl.nhietdo} - Chiếu cao: {yl.chieucao} - 
-                          Cân nặng: {yl.cannang} - BMI: {yl.bmi} - SPO2: {yl.spo2}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="font-semibold text-lg">Diễn biến bệnh</p>
-                        <p className="text-sm text-gray-600">{yl.dienbienbenh}</p>
-                      </div>
-                      <div>
-                        <p className="font-semibold text-lg">Bác sỹ</p>
-                        <p className="text-sm text-gray-600">{yl.bacsi}</p>
-                      </div>
+                        {/* Alert gốc */}
+                        <Alert
+                            variant={toast.variant}
+                            title={toast.title}
+                            message={toast.message}
+                            showLink={false}
+                        />
                     </div>
-
-                    {yl.chidinh.length > 0 && (
-                      <div className="mt-4">
-                        <h4 className="font-medium mb-3 text-brand-600">Chỉ định:</h4>
-                        <div className="space-y-3">
-                          {yl.chidinh.map((cd, idx) => (
-                            <div key={idx} className="bg-white dark:bg-gray-800 rounded-lg p-4 border">
-                              <p className="font-medium">{cd.tenchidinh}</p>
-                              <div className="grid grid-cols-2 gap-4 mt-2 text-sm text-gray-600">
-                                <div>Mã: <span className="font-mono">{cd.machidinh}</span></div>
-                                <div>BS chỉ định: {cd.bacsichidinh}</div>
-                                <div>Thời gian: {cd.thoigianchidinh}</div>
-                                <div>Ghi chú: {cd.ghichu || "-"}</div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
+                </div>
             )}
-          </div>
-        </div>
-      </Modal> */}
-      {/* MODAL Y LỆNH - SIÊU XỊN VỚI THANH CUỘN MƯỢT */}
-      <Modal
-        isOpen={isYLenhModalOpen}
-        onClose={closeModal}
-        className="max-w-6xl w-full max-h-[95vh] p-0" // p-0 để tự do thiết kế bên trong
-        closeOnOverlayClick={false}
-        showCloseButton={true}
-      >
-        <div className="flex flex-col h-full bg-white dark:bg-gray-900 rounded-3xl overflow-hidden">
-          {/* Header cố định */}
-          <div className="px-8 py-6 border-b border-gray-200 dark:border-white/[0.1] bg-white dark:bg-gray-900">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                  Y lệnh & Diễn biến bệnh
-                </h2>
-                {selectedPatient && (
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                    <span className="font-semibold text-brand-600">{selectedPatient.tenbenhnhan}</span>
-                    {" • "} Mã BN: <span className="font-mono font-bold">{selectedPatient.mabenhnhan}</span>
-                    {" • "} Phòng: <span className="font-medium">{selectedPatient.phong}</span>
-                    {" • "} Giường: <span className="font-medium">{selectedPatient.giuong}</span>
-                  </p>
-                )}
-              </div>
-              {/* <Button variant="outline" size="sm" onClick={closeModal}>
-                Đóng
-              </Button> */}
-            </div>
-          </div>
-
-          {/* Nội dung cuộn được */}
-          <div className="flex-1 overflow-y-auto px-8 py-6 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100 dark:scrollbar-thumb-gray-600 dark:scrollbar-track-gray-800">
-            {yLenhCuaBenhNhan.length === 0 ? (
-              <div className="text-center py-20 text-gray-500 dark:text-gray-400">
-                <svg className="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <p className="text-lg">Chưa có y lệnh hoặc diễn biến nào</p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {yLenhCuaBenhNhan
-                  .sort((a, b) => new Date(b.ngaygiotao).getTime() - new Date(a.ngaygiotao).getTime()) // mới nhất lên đầu
-                  .map((yl) => (
-                    <div
-                      key={yl.id}
-                      className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-white/[0.05] dark:to-brand-900/20 rounded-2xl p-6 border border-blue-200 dark:border-white/[0.1] shadow-sm"
-                    >
-                      {/* Tiêu đề y lệnh */}
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3">
-                            <div className="w-3 h-3 rounded-full bg-brand-500"></div>
-                            <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                              {yl.dienbienbenh}
-                            </h3>
-                          </div>
-                          <div className="flex items-center gap-6 mt-2 text-sm text-gray-600 dark:text-gray-400">
-                            <span className="font-medium">{yl.ngaygiotao}</span>
-                            <span className="flex items-center gap-1">
-                              Bác sĩ: <span className="font-semibold text-brand-600 dark:text-brand-400">{yl.bacsi}</span>
-                            </span>
-                          </div>
-                        </div>
-                        {/* <Badge color="success" size="sm">Active</Badge> */}
-                      </div>
-
-                      {/* Dấu hiệu sinh tồn (nếu có) */}
-                      {(yl.mach || yl.huyetap || yl.nhiptho || yl.nhietdo || yl.spo2) && (
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-5 p-4 bg-white dark:bg-gray-800 rounded-xl">
-                          {yl.mach && <div><span className="text-gray-500">Mạch:</span> <strong>{yl.mach}</strong></div>}
-                          {yl.huyetap && <div><span className="text-gray-500">HA:</span> <strong>{yl.huyetap}</strong></div>}
-                          {yl.nhiptho && <div><span className="text-gray-500">Nhịp thở:</span> <strong>{yl.nhiptho}</strong></div>}
-                          {yl.nhietdo && <div><span className="text-gray-500">Nhiệt độ:</span> <strong>{yl.nhietdo}°C</strong></div>}
-                          {yl.spo2 && <div><span className="text-gray-500">SpO2:</span> <strong>{yl.spo2}%</strong></div>}
-                        </div>
-                      )}
-
-                      {/* Danh sách chỉ định */}
-                      {yl.chidinh.length > 0 && (
-                        <div>
-                          <h4 className="font-semibold text-brand-600 dark:text-brand-400 mb-3 flex items-center gap-2">
-                            Chỉ định ({yl.chidinh.length})
-                          </h4>
-                          <div className="space-y-3">
-                            {yl.chidinh
-                              ?.filter(cd => cd.machidinh === "XN.SH.0146") //Lọc chỉ định đường máu mao mạch
-                              .map((cd, idx) => (
-                                <div
-                                  key={idx}
-                                  className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-white/[0.1] hover:shadow-md transition-shadow"
-                                >
-                                  <div className="flex items-start justify-between">
-                                    <div className="flex-1">
-                                      <p className="font-medium text-gray-900 dark:text-white">{cd.tenchidinh}</p>
-                                      {/* {cd.ghichu && <div><span className="font-medium">Ghi chú:</span> <span className="text-brand-600">{cd.ghichu}</span></div>} */}
-                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 text-sm text-gray-600 dark:text-gray-400">
-                                        {/* <div><span className="font-medium">Mã:</span> <code className="bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">{cd.machidinh}</code></div> */}
-                                        <div><span className="font-medium">BS chỉ định:</span> {cd.bacsichidinh}</div>
-                                        <div><span className="font-medium">Thời gian chỉ định:</span> {cd.thoigianchidinh}</div>
-                                        <div><span className="font-medium">ĐD thực hiện:</span> {cd.dieuduongthuchien}</div>
-                                        <div><span className="font-medium">Thời gian thực hiện:</span> {cd.thoigianthuchien}</div>
-                                        {cd.ghichu && <div><span className="font-medium">Ghi chú:</span> <span className="text-brand-600">{cd.ghichu}</span></div>}
-                                      </div>
-                                    </div>
-                                    <TableCell className="px-4 py-3">
-                                      <Button size="sm" variant="outline" onClick={() => openNhapKetQua(cd)}>
-                                        Nhập KQ
-                                      </Button>
+            {/* ================== TABLE DANH SÁCH BỆNH NHÂN ================== */}
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+                <div className="max-h-96 overflow-y-auto">
+                    <Table>
+                        <HeaderTable />
+                        <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+                            {data.map((p) => (
+                                <TableRow key={p.idlink || p.patid}>
+                                    {/* <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.hospcode}</TableCell> */}
+                                    <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.fullname}</TableCell>
+                                    <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.daybr}/{p.monthbr}/{p.yearbr}</TableCell>
+                                    <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-xs dark:text-gray-400">{p.roomname || "-"}</TableCell>
+                                    <TableCell className="px-1 py-3">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => handleViewOrder(p)}
+                                        >
+                                            Nhập KQ
+                                        </Button>
                                     </TableCell>
-
-                                    {/* <Badge size="sm" color="success" className="ml-4">Active</Badge> */}
-                                  </div>
-                                </div>
-                              ))}
-                          </div>
-                        </div>
-                      )}
+                                    <TableCell className="px-1 py-3">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            //onClick={() => handleViewOrder(p)}
+                                        >
+                                            Y lệnh
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            </div>
+            {/* ================== MODAL TẤT CẢ ĐƯỜNG MÁU MAO MẠCH ================== */}
+            <Modal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title={modalTitle}
+                size="xl" // hoặc "lg", tùy bạn có prop size không
+            >
+                <div className="p-4 sm:p-6 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+                    <div className="mb-4 sm:mb-6 text-center border-b-2 border-gray-300 dark:border-gray-700 pb-4">
+                        <h2 className="text-xl sm:text-2xl font-bold text-blue-800 dark:text-blue-400">
+                            PHIẾU THEO DÕI <br className="sm:hidden" />ĐƯỜNG HUYẾT MAO MẠCH
+                        </h2>
+                        <p className="mt-2 text-base sm:text-lg">
+                            Họ và tên: <span className="font-bold text-blue-900 dark:text-blue-300">{selectedPatient?.fullname}</span>
+                            <br className="sm:hidden" /> |
+                            Mã BN: <span className="font-mono font-bold text-gray-900 dark:text-gray-100">{selectedPatient?.hospcode}</span>
+                        </p>
                     </div>
-                  ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </Modal>
-      {/* MODAL NHẬP KẾT QUẢ ĐƯỜNG MÁU */}
-      <Modal
-        isOpen={isNhapKetQuaOpen}
-        onClose={() => setIsNhapKetQuaOpen(false)}
-        className="max-w-2xl p-0 overflow-hidden"
-        closeOnOverlayClick={false}
-      >
-        <div className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-6 text-center">
-          <h2 className="text-l font-bold">
-            KẾT QUẢ XÉT NGHIỆM ĐƯỜNG MÁU MAO MẠCH TẠI GIƯỜNG
-          </h2>
-        </div>
 
-        <div className="p-8 bg-gray-50 dark:bg-gray-900">
-          {/* Thông tin bệnh nhân & chỉ định */}
-          <div className="mb-6 text-center">
-            <p className="text-lg font-semibold text-gray-800 dark:text-white">
-              {selectedPatient?.tenbenhnhan} • Mã BN: {selectedPatient?.mabenhnhan}
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Phòng: {selectedPatient?.phong} • Giường: {selectedPatient?.giuong}
-            </p>
-            <p className="mt-2 text-sm font-medium text-brand-600">
-              Chỉ định: Xét nghiệm đường máu mao mạch tại giường • Mã: XN.SH.0146
-            </p>
-          </div>
-          {/* PHẦN NHẬP KẾT QUẢ + NGƯỠNG – ĐẸP NGANG 1 DÒNG */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-white/[0.1]">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end">
+                    <div className="w-full rounded-lg border border-black overflow-hidden shadow-sm">
+                        <div className="max-h-[60vh] overflow-y-auto">
+                            <table className="w-full min-w-max border-collapse border border-black text-center table-auto">
+                                <HeaderTableModel />
+                                <tbody className="bg-gray-100 dark:bg-gray-800 sticky top-0 z-10">
+                                    {modalContent.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={8} className="border border-black py-8 text-gray-500">
+                                                Không có dữ liệu
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        modalContent.map((item: any, index: number) => (
+                                            <tr key={index} className={item.isabnormal ? "bg-red-50 dark:bg-red-900/30" : ""}>
+                                                <td className="border border-black px-1 py-2 text-xs sm:px-3 sm:py-3 sm:text-sm text-gray-900 dark:text-gray-200">{index + 1}</td>
+                                                <td className="border border-black py-2 text-xs sm:py-3 sm:text-sm">{formatTime(item.recdate)} - <br className="sm:hidden" />{formatDateVN(item.recdate)}</td>
+                                                <td className="border border-black py-2 text-xs sm:py-3 sm:text-sm">{item.displayNurseNameChiDinh || ""}</td>
+                                                <td className="border border-black py-2 text-xs sm:py-3 sm:text-sm">{item.displayNurseNameThucHien || ""}</td>
+                                                <td className="border border-black py-2 text-xs sm:py-3 sm:text-sm">
+                                                    {item.displayDateTimeThucHien || ""}
+                                                </td>
+                                                <td className={`border border-black py-2 text-lg sm:py-3 sm:text-2xl font-bold ${getResultColorClass(item?.result ?? "")}`}>
+                                                    {item.result || ""}
+                                                </td>
+                                                <td className="border border-black">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => handleViewRes(item)}
+                                                    >
+                                                        <PencilIcon />
+                                                    </Button>
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                    {modalContent.length < 10 &&
+                                        [...Array(10 - modalContent.length)].map((_, i) => (
+                                            <tr key={`empty-${i}`}>
+                                                <td className="border border-black py-2 text-xs sm:py-3 text-gray-400 dark:text-gray-600">{modalContent.length + i + 1}</td>
+                                                <td className="border border-black py-2 text-xs sm:py-3"></td>
+                                                <td className="border border-black py-2 text-xs sm:py-3"></td>
+                                                <td className="border border-black py-2 text-xs sm:py-3"></td>
+                                                <td className="border border-black py-2 text-xs sm:py-3"></td>
+                                                <td className="border border-black py-2 text-xs sm:py-3"></td>
+                                                <td className="border border-black py-2 text-xs sm:py-3"></td>
+                                                <td className="border border-black py-2 text-xs sm:py-3"></td>
+                                            </tr>
+                                        ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
-              {/* 1. Ô nhập kết quả */}
-              <div className="text-center lg:col-span-3">
-                <div className="flex items-center justify-center lg:justify-start gap-4">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Kết quả:
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={ketQuaDuongHuyet}
-                    onChange={(e) => setKetQuaDuongHuyet(e.target.value)}
-                    className={`w-32 px-4 py-2 text-1xl font-bold text-center rounded-xl border-4 focus:outline-none focus:ring-4 transition-all shadow-inner ${ketQuaDuongHuyet === ""
-                      ? "border-gray-300"
-                      : Number(ketQuaDuongHuyet) < 3.89
-                        ? "border-blue-500 bg-blue-50 text-blue-700 ring-blue-200"
-                        : Number(ketQuaDuongHuyet) > 5.5
-                          ? "border-red-500 bg-red-50 text-red-700 ring-red-200"
-                          : "border-green-500 bg-green-50 text-green-700 ring-green-200"
-                      }`}
-                    placeholder="0.0"
-                    autoFocus
-                  />
-                  <span className="text-2xl font-bold text-gray-700 dark:text-gray-300">
-                    mmol/L
-                  </span>
+                    <div className="mt-4 text-right text-sm">
+                        Tổng số lần đo có kết quả:{' '}
+                        <span className="font-bold text-blue-800 dark:text-blue-400 text-base">
+                            {modalContent.filter((item: any) =>
+                                item.result && item.result.toString().trim() !== "" && item.result.toString().trim() !== "-"
+                            ).length}
+                        </span>
+                    </div>
                 </div>
-              </div>
-
-              {/* 2. Cận dưới + Cận trên + Giới hạn – CẢ 3 NẰM NGANG 1 DÒNG */}
-              <div className="lg:col-span-3">
-                <div className="grid grid-cols-3 gap-6 text-center">
-                  {/* Cận bất thường dưới */}
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Cận bất thường dưới:</p>
-                    <p className="text-3xl font-bold text-blue-600">3.89</p>
-                  </div>
-
-                  {/* Cận bất thường trên */}
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Cận bất thường trên:</p>
-                    <p className="text-3xl font-bold text-red-600">5.5</p>
-                  </div>
-
-                  {/* Giới hạn tham chiếu */}
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Giới hạn tham chiếu:</p>
-                    <p className="text-2xl font-bold text-green-600">3.89 - 5.5</p>
-                  </div>
+            </Modal>
+            {/* ================== MODAL NHẬP KẾT QUẢ ĐƯỜNG MÁU MAO MẠCH ================== */}
+            <Modal
+                isOpen={isModalOpenRes}
+                onClose={handleCloseRes}// Quay lại modal danh sách
+                className="max-w-3xl w-full max-h-[95vh] p-0" // p-0 để tự do thiết kế bên trong
+                //className="max-w-2xl p-0 overflow-hidden"
+                closeOnOverlayClick={false}
+                showCloseButton={true}
+            >
+                <div className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-6 text-center">
+                    <h2 className="text-l font-bold">
+                        KẾT QUẢ XÉT NGHIỆM <br className="sm:hidden" />ĐƯỜNG MÁU MAO MẠCH TẠI GIƯỜNG
+                    </h2>
                 </div>
-              </div>
-            </div>
-          </div>
-          {/* <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end">
-            <div className="md:col-span-1">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Kết quả:
-              </label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="number"
-                  step="0.1"
-                  value={ketQuaDuongHuyet}
-                  onChange={(e) => setKetQuaDuongHuyet(e.target.value)}
-                  className={`w-full px-4 py-3 text-lg font-bold text-center rounded-lg border-2 focus:outline-none focus:ring-4 transition-all ${ketQuaDuongHuyet === ""
-                    ? "border-gray-300"
-                    : Number(ketQuaDuongHuyet) < 3.9
-                      ? "border-blue-500 bg-blue-50 ring-blue-200"
-                      : Number(ketQuaDuongHuyet) > 5.5
-                        ? "border-red-500 bg-red-50 ring-red-200"
-                        : "border-green-500 bg-green-50 ring-green-200"
-                    }`}
-                  placeholder="0.0"
-                  autoFocus
-                />
-                <span className="text-lg font-medium text-gray-700">mmol/L</span>
-              </div>
-            </div>
+                <div className="p-8 bg-gray-50 dark:bg-gray-900">
+                    {/* Thông tin bệnh nhân & chỉ định */}
+                    {/* <div className="mb-6 text-center">
+                        <p className="text-lg font-semibold text-gray-800 dark:text-white">
+                          {selectedPatient?.tenbenhnhan} • Mã BN: {selectedPatient?.mabenhnhan}
+                        </p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Phòng: {selectedPatient?.phong} • Giường: {selectedPatient?.giuong}
+                        </p>
+                        <p className="mt-2 text-sm font-medium text-brand-600">
+                          Chỉ định: Xét nghiệm đường máu mao mạch tại giường • Mã: XN.SH.0146
+                        </p>
+                      </div> */}
+                    {/* PHẦN NHẬP KẾT QUẢ + NGƯỠNG – ĐẸP NGANG 1 DÒNG */}
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-white/[0.1]">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end">
+                            {/* 1. Ô nhập kết quả */}
+                            <div className="text-center lg:col-span-3">
+                                <div className="flex flex-col items-center justify-center gap-3">
+                                    {/* <div>{selectedPatient?.currentRoadMauItem?.result}</div> */}
+                                    <div className="flex items-center gap-4">
+                                        <label className="text-l font-medium text-gray-700 dark:text-gray-300">
+                                            Kết quả:
+                                        </label>
+                                        <Input
+                                            type="text"
+                                            //step="0.1"
+                                            //inputMode="decimal"
+                                            className={`w-32 px-4 py-2 text-1xl font-bold text-center rounded-xl border-4 focus:outline-none 
+                                                ${getResultColorClass(currentAddItem?.result ?? "")}`}
+                                            value={currentAddItem?.result || ""} // hiển thị kết quả hiện tại
+                                            onChange={(e) => {
+                                                const inputValue = e.target.value;
+                                                const filtered = inputValue.replace(/[^0-9,]/g, "").replace(/\./g, ",");;
 
-            <div className="text-center text-sm">
-              <p className="text-gray-600 dark:text-gray-400">Cận bất thường dưới:</p>
-              <p className="text-2xl font-bold text-blue-600">3.89</p>
-            </div>
-            <div className="text-center text-sm">
-              <p className="text-gray-600 dark:text-gray-400">Cận bất thường trên:</p>
-              <p className="text-2xl font-bold text-red-600">5.5</p>
-              <p className="text-xs text-gray-500 mt-1">Giới hạn tham chiếu: 3.89 - 5.5</p>
-            </div>
-          </div> */}
+                                                // Phát hiện nhập ký tự không hợp lệ
+                                                if (filtered !== inputValue) {
+                                                    setResultError(true);
+                                                    setTimeout(() => setResultError(false), 1800); // Tắt sau ~2s
+                                                }
 
-          <div className="mt-5 flex justify-center gap-2">
-            <Button
-              size="sm"
-              variant="primary"
-              className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-5"
-              onClick={handleLuuKetQua}
-            >
-              Lưu Kết quả
-            </Button>
+                                                // Kiểm tra nhiều dấu phẩy
+                                                if ((filtered.match(/,/g) || []).length > 1) {
+                                                    setResultError(true);
+                                                    setTimeout(() => setResultError(false), 1800);
+                                                    return; // Không cập nhật state
+                                                }
 
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-red-600 text-red-600 hover:bg-red-50 font-bold"
-              onClick={() => setIsNhapKetQuaOpen(false)}
-            >
-              Đóng
-            </Button>
+                                                let formatted = filtered;
 
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-blue-600 text-blue-600 hover:bg-blue-50 font-bold"
-              onClick={handleInKetQua}
-            >
-              In Kết quả
-            </Button>
-          </div>
-        </div>
-      </Modal>
-    </>
-  );
+                                                if (formatted.startsWith(",")) formatted = "0" + formatted;
+                                                if (formatted === "" || formatted === "0") formatted = "";
+
+                                                const parts = formatted.split(",");
+                                                if (parts[1] && parts[1].length > 2) {
+                                                    formatted = parts[0] + "," + parts[1].slice(0, 2);
+                                                }
+
+                                                // Tính isabnormal mới dựa trên formatted hiện tại
+                                                // Tính isabnormal ngay lập tức
+                                                const newIsAbnormal = calculateIsAbnormal(formatted);
+
+                                                setCurrentAddItem((prev: any) => ({
+                                                    ...prev,
+                                                    result: formatted,
+                                                    isabnormal: newIsAbnormal
+                                                }));
+                                            }}
+                                            error={resultError}
+                                            hint={resultError ? "Chỉ được nhập số và một dấu phẩy (,)" : undefined}
+                                        />
+                                        <span className="text-l font-bold text-gray-700 dark:text-gray-300">
+                                            mmol/L
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            {/* 2. Cận dưới + Cận trên + Giới hạn – CẢ 3 NẰM NGANG 1 DÒNG */}
+                            <div className="lg:col-span-3">
+                                <div
+                                    //className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center"
+                                    className="grid grid-cols-3 gap-4 text-center"
+                                >
+                                    {/* Cận bất thường dưới */}
+                                    <div>
+                                        <p className="text-xs text-gray-600 dark:text-gray-400 mb-0">Cận bất thường dưới:</p>
+                                        <p className="text-l font-bold text-blue-600">3,89</p>
+                                    </div>
+
+                                    {/* Cận bất thường trên */}
+                                    <div>
+                                        <p className="text-xs text-gray-600 dark:text-gray-400 mb-0">Cận bất thường trên:</p>
+                                        <b className="text-l font-bold text-red-600">5,5</b>
+                                    </div>
+
+                                    {/* Giới hạn tham chiếu */}
+                                    <div>
+                                        <p className="text-xs text-gray-600 dark:text-gray-400 mb-0">Giới hạn tham chiếu:</p>
+                                        <p className="text-l font-bold text-gray-700">3,89 - 5,5</p>
+                                        {/* <p className="text-2xl font-bold text-green-600">3,89 - 5,5</p> */}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="mt-5 flex justify-center gap-2">
+                        <Button
+                            size="sm"
+                            variant="primary"
+                            className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-5"
+                            onClick={handleLuuKetQua}
+                        >
+                            Lưu Kết quả
+                        </Button>
+
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-red-600 text-red-600 hover:bg-red-50 font-bold"
+                            onClick={handleCloseRes}
+                        >
+                            Đóng
+                        </Button>
+                        {/* <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-blue-600 text-blue-600 hover:bg-blue-50 font-bold"
+                          onClick={handleInKetQua}
+                        >
+                          In Kết quả
+                        </Button> */}
+                    </div>
+                </div>
+            </Modal>
+        </>
+    );
+}
+// Header riêng cho dễ đọc
+function HeaderTable() {
+    return (
+        <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+            <TableRow>
+                {/* <TableCell isHeader>Mã BN</TableCell> */}
+                <TableCell isHeader>Tên BN</TableCell>
+                <TableCell isHeader>Ngày sinh</TableCell>
+                <TableCell isHeader>Phòng</TableCell>
+                <TableCell isHeader>{''}</TableCell>
+                <TableCell isHeader>{''}</TableCell>
+            </TableRow>
+        </TableHeader>
+    )
+}
+
+// function HeaderTableModel1() {
+//     return (
+//         <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0 z-10">
+//             <tr>
+//                 <th className="border border-black px-1 py-2 text-xs sm:px-2 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200" rowSpan={2}>STT</th>
+//                 <th className="border border-black px-1 py-2 text-xs sm:px-3 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200" rowSpan={2}>Ngày giờ <br className="sm:hidden" />chỉ định</th>
+//                 {/* <th className="border border-black px-1 py-2 text-xs sm:px-3 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200" rowSpan={2}>Ngày <br className="sm:hidden" />chỉ định</th> */}
+//                 <th className="border border-black px-1 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200" rowSpan={2}>BS <br className="sm:hidden" />chỉ định</th>
+//                 <th className="border border-black px-1 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200" rowSpan={2}>ĐD <br className="sm:hidden" />thực hiện</th>
+//                 <th className="border border-black px-1 py-2 text-xs sm:px-3 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200" rowSpan={2}>Giờ <br className="sm:hidden" />thực hiện</th>
+//                 <th className="border border-black px-2 py-2 text-xs sm:px-4 sm:py-3 sm:text-base font-bold text-red-600 dark:text-red-400" colSpan={1}>
+//                     KẾT QUẢ <br className="sm:hidden" />(mmol/l)
+//                 </th>
+//                 <th className="border border-black px-2 py-2 text-xs sm:px-6 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200 min-w-28">
+//                     Nhập KQ
+//                 </th>
+//             </tr>
+//         </thead>
+//     )
+// }
+
+function HeaderTableModel() {
+    const headerClasses =
+        "border border-black px-1 py-2 text-xs sm:px-3 sm:py-3 sm:text-sm font-bold text-gray-900 dark:text-gray-200 " +
+        "sticky top-0 z-[20] bg-gray-100 dark:bg-gray-800 shadow-md";  // Thêm shadow-md để nổi bật hơn
+    return (
+        <thead>
+            <tr>
+                <th className={`${headerClasses} `} rowSpan={2}>STT</th>
+                <th className={`${headerClasses} `} rowSpan={2}>
+                    Ngày giờ <br className="sm:hidden" />chỉ định
+                </th>
+                <th className={`${headerClasses} `} rowSpan={2}>BS <br className="sm:hidden" />chỉ định</th>
+                <th className={`${headerClasses} `} rowSpan={2}>ĐD <br className="sm:hidden" />thực hiện</th>
+                <th className={`${headerClasses} `} rowSpan={2}>Giờ <br className="sm:hidden" />thực hiện</th>
+                <th className={`${headerClasses} text-red-600 dark:text-red-400 `} colSpan={1}>
+                    KẾT QUẢ <br className="sm:hidden" />(mmol/l)
+                </th>
+                <th className={`${headerClasses} min-w-[70px]`}>Nhập KQ</th>
+            </tr>
+        </thead>
+    );
 }

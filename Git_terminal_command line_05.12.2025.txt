@@ -1,0 +1,16 @@
+# 1. Khởi tạo git (nếu chưa có)
+git init
+
+# 2. Thêm remote origin (thay your-username và ten-repo bằng của bạn)
+git remote add origin https://github.com/your-username/ten-repo.git
+# hoặc dùng SSH: git@github.com:your-username/ten-repo.git
+
+# 3. Thêm tất cả file
+git add .
+
+# 4. Commit lần đầu
+git commit -m "Initial commit"    # hoặc mô tả gì bạn thích
+
+# 5. Đẩy lên nhánh main (hoặc master tùy repo)
+git branch -M main                # đổi tên nhánh thành main (nếu đang là master)
+git push -u origin main

@@ -3,9 +3,9 @@ import { twMerge } from "tailwind-merge";
 import { clsx } from "clsx";
 
 interface LabelProps {
-  htmlFor?: string;
-  children: ReactNode;
-  className?: string;
+  htmlFor?: string; //Liên kết label với input qua id của input - Mọi form có label + input (htmlFor (React) / for (HTML))
+  children: ReactNode; //Giá trị mà htmlFor trỏ đến - Phải khớp với htmlFor
+  className?: string; //Nội dung chữ hiển thị trên label - Luôn có
 }
 
 const Label: FC<LabelProps> = ({ htmlFor, children, className }) => {

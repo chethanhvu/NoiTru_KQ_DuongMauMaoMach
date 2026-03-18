@@ -15,7 +15,7 @@ const iconMap: Record<string, React.ReactNode> = {
 };
 
 type NavItem = {
-  name: string;
+  name?: string;
   icon: React.ReactNode;
   path?: string;
   subItems?: { name: string; path: string; pro?: string; new?: string }[];
@@ -33,9 +33,31 @@ export const MenuProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [navItems, setNavItems] = useState<NavItem[]>([]);
   const [othersItems, setOthersItems] = useState<NavItem[]>([]);
+  const [currentUser, setCurrentUser] = useState<{ username: string; fullname: string; code: string; role?: number }>
+    ({ username: '', fullname: '', code: '' });
+  useEffect(() => {
+    // Lấy thông tin user từ sessionStorage (hoặc localStorage)
+    const storedUser = localStorage.getItem("currentUserLocal");
+    if (storedUser) {
+      const userData = JSON.parse(storedUser);
+      //console.log("userData", userData);
+      setCurrentUser(userData); // Lưu toàn bộ object user, bao gồm role
+    } else {
+      console.log("Không tìm thấy currentUserLocal trong localStorage !");
+    }
+  }, []);
 
   useEffect(() => {
-    // Giả lập fetch dữ liệu từ API
+    // Chỉ fetch khi role đã có (tránh chạy sớm)
+    if (currentUser.role == null) {
+      //console.log("Chưa có role → ẩn menu");
+      setNavItems([]);
+      setOthersItems([]);
+      return;
+    }
+    //console.log("Có role:", currentUser.role, "→ Bắt đầu fetch menu");
+
+    // fetch dữ liệu từ API
     const fetchMenuData = async () => {
       try {
         const response = await fetch(API_GET_MENU, {
@@ -45,7 +67,6 @@ export const MenuProvider: React.FC<{ children: React.ReactNode }> = ({
             Accept: "application/json",
           },
         });
-
         if (!response.ok) {
           throw new Error(`Lỗi ${response.status}: ${response.statusText}`);
         }
@@ -53,40 +74,56 @@ export const MenuProvider: React.FC<{ children: React.ReactNode }> = ({
         const data = await response.json();
         //console.log("MENU:", data);
 
-        const dynamicNavItem = JSON.stringify(data);
-        //console.log("JSON MENU", dynamicNavItem);
+        const filterByRole = (items: any[]) => {
+          const userRole = currentUser.role!;
+          //console.log("userRole:", userRole);
+          return items.filter((item) => {
+            const itemRole = Number(item.role ?? 1); // ép kiểu number, fallback 1
+            //console.log(`Item "${item.name}" - role: ${itemRole} | User role: ${userRole}`);
+            // Role 1 và 2 thấy hết
+            // if (userRole === 1 || userRole === 2) {
+            //   return true;
+            // }
+            // Các role khác chỉ thấy menu có role tương ứng
+            return itemRole === userRole;
+          });
+        };
 
-        const transformNavData = (dynamicNavItem: any[]) => {
-          return dynamicNavItem.map((item) => {
-            const transformed: any = {
-              name: item.name,
+        const transformNavData = (rawItems: any[]) => {
+          const filtered = filterByRole(rawItems);
+
+          return filtered.map((item) => {
+            const transformed: NavItem = {
+              name: item.name || undefined,
               path: item.path || undefined,
               icon: item.icon ? iconMap[item.icon] : undefined,
             };
 
-            // Xử lý subItems nếu có
-            if (item.subitems && item.subitems.length > 0) {
-              transformed.subItems = item.subitems.map((sub: any) => ({
+            // Fix lỗi: subitems (chữ thường), không phải subItems
+            if (item.subitems && Array.isArray(item.subitems) && item.subitems.length > 0) {
+              const filterdSub = filterByRole(item.subitems); // lọc subitems nếu có role là 1 hoặc 2
+              //console.log("lọc subitems nếu có role", filterdSub);
+              transformed.subItems = filterdSub.map((sub: any) => ({
                 name: sub.name,
                 path: sub.path,
-                pro: sub.pro,
-                new: sub.new,
+                pro: sub.pro || "",
+                new: sub.new || "",
                 //pro: sub.pro === "true" || sub.pro === true ? true : false,
               }));
             }
-
+            // Log để kiểm tra id trùng
+            //console.log(`Menu item: ${item.name} - id: ${item.id}`);
             return transformed;
           });
         };
 
         const dynamicNavItems = transformNavData(data);
-
         setNavItems(dynamicNavItems);
 
       } catch (err) {
         console.error("Lỗi khi gọi API:", err);
+        setNavItems([]);
       }
-
       // const dynamicNavItems = [
       //   {
       //     icon: <GridIcon />,
@@ -121,14 +158,14 @@ export const MenuProvider: React.FC<{ children: React.ReactNode }> = ({
       //       { name: "404 Error", path: "/error-404", pro: false },
       //     ],
       //   },
+      // {
+      //   icon: <ListIcon />,
+      //   name: "Nội trú",
+      //   path: "/danh-sach-benh-nhan-noi-tru",
+      // },
       // ];
-
+      //setNavItems(dynamicNavItems);
       const dynamicOthersItems = [
-        {
-          icon: <ListIcon />,
-          name: "Nội trú",
-          path: "/danh-sach-benh-nhan-noi-tru",
-        },
         {
           icon: <CalenderIcon />,
           name: "Calendar",
@@ -166,13 +203,16 @@ export const MenuProvider: React.FC<{ children: React.ReactNode }> = ({
           ],
         },
       ];
+      const filteredOthersItems = (currentUser.role === 1 || currentUser.role === 2)
+        ? dynamicOthersItems
+        : [];
 
-      //setNavItems(dynamicNavItems);
-      setOthersItems(dynamicOthersItems);
+      setOthersItems(filteredOthersItems);
+
     };
 
     fetchMenuData();
-  }, []);
+  }, [currentUser.role]); // Dependency chỉ role
 
   return (
     <MenuContext.Provider value={{ navItems, othersItems }}>

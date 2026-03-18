@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 //import { Link } from "react-router";
 //import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "../../icons";
 import { EyeCloseIcon, EyeIcon } from "../../icons";
@@ -7,6 +7,9 @@ import Input from "../form/input/InputField";
 import Checkbox from "../form/input/Checkbox";
 import Button from "../ui/button/Button";
 import { Link, useNavigate } from 'react-router-dom';
+//import DataUser from "../../data/Data_DanhMucUser.json";
+import { fetchUserHisByOffsetAndLimit } from "../../services/patientApiNew"; // ← thêm import
+//import { checkAndClearInvalidSession } from "../auth/checkTokenExpiresAt"; // ← thêm import
 
 const API_SIGNIN = `${import.meta.env.VITE_BACKEND_URL}${import.meta.env.VITE_SRC_COM_AUTH_SIGNIN_URL}`;
 
@@ -20,9 +23,43 @@ export default function SignInForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Dùng VITE_BACKEND_URL trực tiếp hoặc qua proxy
-  //console.log('URL :', import.meta.env.VITE_BACKEND_URL + '/User/login_page');
-  //console.log('URL :', import.meta.env.VITE_BACKEND_URL + import.meta.env.VITE_SRC_COM_AUTH_SIGNIN_URL);
+  // State để lưu danh sách user từ HIS (nếu cần dùng sau này)
+  const [usersHis, setUsersHis] = useState<any[]>([]);
+  //const [loadingUsers, setLoadingUsers] = useState(false);
+
+  //Clear cache dễ nhất
+  useEffect(() => {
+    // Luôn clear khi vào signin (để reset trạng thái)
+    localStorage.clear();
+    sessionStorage.clear();
+    console.log("Clear session khi vào trang SignIn");
+  }, []);
+
+  // ── PHẦN MỚI: Clear session nếu truy cập /signin mà còn session cũ không hợp lệ ──
+  // useEffect(() => {
+  //   checkAndClearInvalidSession(navigate);
+  // }, [navigate]); 
+
+  // Gọi API lấy danh sách user HIS ngay khi component mount
+  useEffect(() => {
+    const loadUsersFromHis = async () => {
+      //setLoadingUsers(true);
+      try {
+        // Gọi với offset=1, limit=1000 (hoặc giá trị bạn muốn)
+        const data = await fetchUserHisByOffsetAndLimit();
+        setUsersHis(data);
+        //console.log("Danh sách user HIS đã load:", data.length, "records");
+      } catch (err) {
+        console.error("Lỗi preload user HIS:", err);
+        // Không setError để tránh ảnh hưởng UI đăng nhập
+      } 
+      // finally {
+      //   setLoadingUsers(false);
+      // }
+    };
+
+    loadUsersFromHis();
+  }, []); // [] → chỉ chạy 1 lần khi mount
 
   const GetLoginDetails = async () => {
     if (!username.trim()) {
@@ -33,7 +70,6 @@ export default function SignInForm() {
       alert("Vui lòng nhập mật khẩu!");
       return;
     }
-
     setIsLoading(true);
     setError(null);
 
@@ -54,46 +90,55 @@ export default function SignInForm() {
         throw new Error(`Lỗi ${response.status}: ${response.statusText}`);
       }
 
-      const data = await response.json();
-      //console.log("Phản hồi từ API:", data);
+      // Tìm user khớp username và đang active
+      // const userLog = DataUser.Data?.find((user: any) => {
+      //   return user.username === username && user.active === 1 && user.examnumber !== -2;
+      // });
 
-      const serializedState = JSON.stringify(data);
-      //console.log(serializedState);
+      const userLog = usersHis.find((user: any) => {
+        return user.username === username && user.active === 1 && user.examnumber !== -2;
+      });
 
-      if (username === data.username || password === data.password) {
-        var a = sessionStorage.setItem('myData', serializedState);
-        //console.log("b: ", a)
-        if (data.status === 0 || data.status === "") {
-          alert("Không có quyền truy cập, vui lòng liên hệ quản trị !!!");
-          localStorage.clear();
-          sessionStorage.clear();
-          navigate("/signin");
-          window.location.reload();
-        }
-        else {
-          if (data.role === 1) {
-            navigate("/home")
-          }
-          if (data.role === 2) {
-            navigate("/home")
-          }
-          if (data.role === 3) {
-            navigate("/home")
-          }
-        }
+      if (!userLog) {
+        setError("Tên đăng nhập không tồn tại hoặc tài khoản chưa được kích hoạt!");
+        return;
       }
 
-      // Xử lý phản hồi (ví dụ: lưu token, điều hướng, v.v.)
-      // if (data.status === "success") {
-      //   // Ví dụ: lưu token vào sessionStorage và điều hướng
-      //   sessionStorage.setItem("userData", JSON.stringify(data));
-      //   navigate("/"); // Nếu dùng react-router-dom
-      // } else {
-      //   setError("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin!");
-      // }
+      const data = await response.json();
+      //console.log("Đăng nhập thành công, dữ liệu từ server:", data);
+
+      if (data && data.token && userLog) {
+        localStorage.setItem("tokenExpiresAt", data.expiresAt);
+        localStorage.setItem("currentUserLocal", JSON.stringify(data.user));
+
+        const serializedUser = JSON.stringify(userLog);
+        sessionStorage.setItem('currentUser', serializedUser);
+        sessionStorage.setItem("authToken", data.token);
+
+        console.log("Đăng nhập thành công!");
+
+        // Lấy role từ data.user (hoặc userLog, tùy bạn lưu cái nào chính xác hơn)
+        const userRole = data.user?.role;
+        if (userRole === 1 || userRole === 2) {
+          // Điều hướng sau khi đăng nhập thành công
+          navigate("/home");
+        }
+        else if (userRole === 4) {
+          // Điều hướng sau khi đăng nhập thành công
+          navigate("/home-dieu-duong");
+        }
+        else {
+          alert("Tài khoản của bạn chưa được phân quyền hoặc quyền của bạn chưa được cấu hình. Vui lòng liên hệ admin! ");
+          return;
+        }
+      } else {
+        setError("Không nhận được token từ server. Vui lòng kiểm tra backend.");
+      }
     } catch (err) {
-      console.error("Lỗi khi gọi API:", err);
-      setError("Đã xảy ra lỗi, vui lòng thử lại sau!");
+      console.error("Lỗi trong quá trình đăng nhập:", err);
+      setError("Tên tài khoản hặc mật khẩu không đúng. Vui lòng thử lại !");
+      // console.error("Lỗi khi gọi API:", err);
+      // setError("Đã xảy ra lỗi, vui lòng thử lại sau!");
     } finally {
       setIsLoading(false);
     }
@@ -116,12 +161,12 @@ export default function SignInForm() {
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
               Sign In
             </h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            {/* <p className="text-sm text-gray-500 dark:text-gray-400">
               Enter your email and password to sign in!
-            </p>
+            </p> */}
           </div>
           <div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
+            {/* <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
               <button className="inline-flex items-center justify-center gap-3 py-3 text-sm font-normal text-gray-700 transition-colors bg-gray-100 rounded-lg px-7 hover:bg-gray-200 hover:text-gray-800 dark:bg-white/5 dark:text-white/90 dark:hover:bg-white/10">
                 <svg
                   width="20"
@@ -172,7 +217,7 @@ export default function SignInForm() {
                   Or
                 </span>
               </div>
-            </div>
+            </div> */}
             <form>
               <div className="space-y-6">
                 {error && <p style={{ color: "red" }}>{error}</p>}
@@ -234,18 +279,17 @@ export default function SignInForm() {
               </div>
             </form>
 
-            <div className="mt-5">
+            {/* <div className="mt-5">
               <p className="text-sm font-normal text-center text-gray-700 dark:text-gray-400 sm:text-start">
                 Don&apos;t have an account? {""}
                 <Link
-                  to=""
-                  // to="/signup"
+                  to="/signup"
                   className="text-brand-500 hover:text-brand-600 dark:text-brand-400"
                 >
                   Sign Up
                 </Link>
               </p>
-            </div>
+            </div> */}
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 // src/constants/api.ts
-const BASE = import.meta.env.VITE_BACKEND_HIS_URL;
+//const BASE = import.meta.env.VITE_BACKEND_HIS_URL;
 const PREFIX = import.meta.env.VITE_SRC_SERVICES_PATIENT_URL;
 
 // Tự động tạo full URL chuẩn 100%

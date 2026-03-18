@@ -1,5 +1,6 @@
 interface ComponentCardProps {
-  title: string;
+  //title: string;
+  title: React.ReactNode; // thay vì string
   children: React.ReactNode;
   className?: string; // Additional custom classes for styling
   desc?: string; // Description text

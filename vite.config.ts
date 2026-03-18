@@ -3,12 +3,16 @@ import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
+  const env = loadEnv(mode, process.cwd(), ""); // ← Load .env file dựa trên mode (development / production)
+
+  // Lấy URL từ env, fallback nếu thiếu
+  const authBackend = env.VITE_BACKEND_URL || "http://10.0.10.55:2030";
+  // const hisBackend = env.VITE_BACKEND_HIS_URL || "http://10.0.0.35:7770";
 
   return {
     plugins: [
-      react(),
-      svgr({
+      react(),  // Plugin chính cho React (JSX, fast refresh, ...)
+      svgr({    // Biến SVG thành React component (dùng <ReactComponent />)
         svgrOptions: {
           icon: true,
           exportType: "named",
@@ -17,29 +21,34 @@ export default defineConfig(({ mode }) => {
       }),
     ],
 
-    server: {
-      port: 3000,
-      host: true, // quan trọng: để localhost:3000 nhận proxy
-      //cors: true, // bật CORS tạm thời để test
-      proxy: {
+    server: {                 // ← Chỉ áp dụng khi dev (npm run dev)
+      port: 3000,             // Port dev server
+      host: true,             // Cho phép truy cập từ mạng LAN (không chỉ localhost)
+      cors: true,             // Bật CORS tạm thời cho dev
+      proxy: {                // ← Phần quan trọng nhất cho dev: Proxy API
+        // "/api/EMR": {
+        //   target: hisBackend , // Ưu tiên HIS nếu có, fallback auth
+        //   changeOrigin: true, // Thay header Host thành target (giúp backend nhận đúng)
+        //   secure: false,      // Vì dùng HTTP không SSL
+        //   rewrite: (path) => path.replace(/^\/api\/EMR/, '/api/EMR'), // Bỏ /api ở đầu path trước khi forward
+        // },
         "/api": {
-          //target: env.VITE_BACKEND_URL || "http://10.0.10.55:2030",
-          //target: env.VITE_BACKEND_HIS_URL || "http://10.0.0.35:7770",
-          target: env.VITE_BACKEND_HIS_URL,
-          changeOrigin: true,
-          secure: false,
-          //rewrite: (path) => path.replace(/^\/api/, ""),
+          //target: authBackend , // Ưu tiên HIS nếu có, fallback auth
+          target: authBackend || "http://10.0.10.55:2030" ,
+          changeOrigin: true, // Thay header Host thành target (giúp backend nhận đúng)
+          secure: false,      // Vì dùng HTTP không SSL
+          rewrite: (path) => path.replace(/^\/api/, ''), // Bỏ /api ở đầu path trước khi forward
+          
           // RẤT QUAN TRỌNG: phải rewrite đúng đường dẫn
-          rewrite: (path) => path.replace(/^\/api/, env.VITE_SRC_SERVICES_PATIENT_URL),
+          //rewrite: (path) => path.replace(/^\/api/, env.VITE_SRC_SERVICES_PATIENT_URL),
         },
       },
     },
 
     // Đảm bảo biến được inject đúng vào code khi build
-    define: {
-      "import.meta.env.VITE_BACKEND_HIS_URL": JSON.stringify(
-        //env.VITE_BACKEND_URL || "http://10.0.10.55:2030"),
-        "http://10.0.0.35.5770"),
+    define: {                                                             // Inject biến env vào code khi build (import.meta.env.VITE_XXX)
+      //"import.meta.env.VITE_BACKEND_HIS_URL": JSON.stringify(hisBackend),
+      "import.meta.env.VITE_BACKEND_URL": JSON.stringify(authBackend),
     },
   };
 });
